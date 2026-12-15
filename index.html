@@ -314,7 +314,7 @@ html[data-theme="futuristico-claro"] .loginhero h1{
   <div class="loginhero">
     <img src="icon.svg" alt="">
     <h1>Bíblia Rápida</h1>
-    <p>Ache qualquer versículo em segundos, direto da Tradução do Novo Mundo.<br>Entre com sua conta do Google: o arquivo da Bíblia fica no seu Drive e o histórico sincroniza entre seus aparelhos.</p>
+    <p>Ache qualquer versículo em segundos, direto da Tradução do Novo Mundo.<br>Entre com sua conta do Google: a Bíblia baixa sozinha na primeira vez e o seu histórico sincroniza entre seus aparelhos.</p>
   </div>
   <div class="card">
     <button class="btn" id="btn-login">Entrar com o Google</button>
@@ -324,7 +324,7 @@ html[data-theme="futuristico-claro"] .loginhero h1{
 
 <section id="prep-view" class="wrap hidden">
   <div class="loginhero"><img src="icon.svg" alt=""><h1>Preparando a Bíblia…</h1>
-  <p id="prep-msg">Baixando o arquivo do seu Drive e montando o índice de livros, capítulos e versículos. Isso acontece só na primeira vez; depois abre instantâneo, até sem internet.</p></div>
+  <p id="prep-msg">Baixando a Bíblia e montando o índice de livros, capítulos e versículos. Isso acontece só na primeira vez; depois abre instantâneo, até sem internet.</p></div>
   <div class="card">
     <div class="progress"><div id="prep-bar"></div></div>
     <div class="hint" id="prep-detail" style="text-align:center"></div>
@@ -388,6 +388,10 @@ const FOLDER_NAME = "Bíblia Rápida";
 const EPUB_NAME = "nwt_T.epub";
 const DATA_NAME = "biblia-rapida-dados.json";
 const OWNER_EMAIL = "renatocbr480@gmail.com";
+/* EPUB oficial no Drive do Renato, liberado para leitura por link:
+   quem entra com a própria conta do Google baixa a Bíblia sozinho,
+   sem precisar enviar arquivo nem ser aprovado e-mail por e-mail. */
+const SHARED_EPUB_ID = "17wP6GIlBRCMBLheHgKmwN17-cNbNZYtu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -442,7 +446,7 @@ const HL_STYLES = [
 let user = null;
 let accessToken = localStorage.getItem("biblia-token") || null;
 let tokenExp = +localStorage.getItem("biblia-token-exp") || 0;
-let folderId = null, epubId = null, dataId = null, dataModified = null;
+let folderId = null, epubId = null, epubIsOwn = false, dataId = null, dataModified = null;
 let bible = null; /* {books:[{chapters:[[versos...]]}], builtAt, epubId, epubModified} */
 let tab = "buscar";
 let settings = { fontSize: 19, theme: "roxo", highlight: "amarelo", hlStyle: "fundo", updatedAt: 0 };
@@ -625,7 +629,10 @@ async function drive(url, opts={}){
 const driveJSON = async (url,opts) => (await drive(url,opts)).json();
 
 async function findDriveFiles(){
-  const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  /* Histórico/ajustes são de cada pessoa: só vale a pasta "Bíblia Rápida"
+     da PRÓPRIA conta. Pasta de outra pessoa nunca é usada para dados,
+     para não misturar históricos. */
+  const q = encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'me' in owners`);
   const list = await driveJSON(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink,owners(emailAddress,me))&pageSize=50&supportsAllDrives=true&includeItemsFromAllDrives=true`);
   let best = null;
   for (const f of (list.files||[])){
@@ -633,21 +640,22 @@ async function findDriveFiles(){
     const fl = await driveJSON(`https://www.googleapis.com/drive/v3/files?q=${fq}&fields=files(id,name,modifiedTime,size)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
     const epub = (fl.files||[]).find(x=>x.name===EPUB_NAME) || null;
     const data = (fl.files||[]).find(x=>x.name===DATA_NAME) || null;
-    const ownerEmail = f.owners && f.owners[0] && f.owners[0].emailAddress;
-    let score = (epub?4:0) + (data?1:0);
-    if (ownerEmail === OWNER_EMAIL) score += 8;                 /* pasta do Renato é a oficial */
-    else if (f.owners && f.owners[0] && f.owners[0].me) score += 2;
+    const score = (epub?4:0) + (data?1:0);
     if (!best || score > best.score) best = { folder:f, epub, data, score };
   }
-  if (best){ folderId = best.folder.id;
-    epubId = best.epub && best.epub.id; dataId = best.data && best.data.id;
-    dataModified = best.data && best.data.modifiedTime;
-    return best; }
-  const folder = await driveJSON("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true",{
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({name:FOLDER_NAME, mimeType:"application/vnd.google-apps.folder"})});
-  folderId = folder.id; epubId = null; dataId = null;
-  return { folder, epub:null, data:null };
+  if (!best){
+    const folder = await driveJSON("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({name:FOLDER_NAME, mimeType:"application/vnd.google-apps.folder"})});
+    best = { folder, epub:null, data:null, score:0 };
+  }
+  folderId = best.folder.id;
+  dataId = best.data && best.data.id;
+  dataModified = best.data && best.data.modifiedTime;
+  /* Sem EPUB próprio, usa o oficial liberado por link: baixa sozinho. */
+  epubIsOwn = !!best.epub;
+  epubId = best.epub ? best.epub.id : SHARED_EPUB_ID;
+  return best;
 }
 async function downloadEpub(){
   const r = await drive(`https://www.googleapis.com/drive/v3/files/${epubId}?alt=media&supportsAllDrives=true`);
@@ -1039,7 +1047,7 @@ function renderSettings(){
   </div>
   <div class="card">
     <b>Conta e Bíblia</b>
-    <p class="hint">${user ? "Conectado como " + esc(user.displayName||user.email||"") + ". " : ""}O arquivo da Bíblia fica na pasta “${FOLDER_NAME}” do seu Drive; neste aparelho ela fica salva para abrir rápido e offline.</p>
+    <p class="hint">${user ? "Conectado como " + esc(user.displayName||user.email||"") + ". " : ""}A Bíblia baixa automaticamente na primeira vez; seu histórico e ajustes ficam na pasta “${FOLDER_NAME}” da sua conta, e neste aparelho ela fica salva para abrir rápido e offline.</p>
     <button class="btn sec" id="btn-reprepare">Baixar a Bíblia de novo do Drive</button>
     <button class="btn sec" id="btn-logout" style="margin-top:10px">Sair da conta</button>
   </div>`;
@@ -1070,8 +1078,8 @@ async function prepareBible(fromFile){
     let buf;
     if (fromFile){ buf = await fromFile.arrayBuffer(); }
     else {
-      if (!epubId) throw new Error("Não encontrei o arquivo da Bíblia (nwt_T.epub) na pasta “" + FOLDER_NAME + "” do seu Drive.");
-      $("#prep-msg").textContent = "Baixando a Bíblia do seu Drive…";
+      if (!epubId) epubId = SHARED_EPUB_ID;
+      $("#prep-msg").textContent = epubIsOwn ? "Baixando a Bíblia do seu Drive…" : "Baixando a Bíblia automaticamente…";
       prepProgress(0,66,"");
       buf = await downloadEpub();
     }
@@ -1082,13 +1090,13 @@ async function prepareBible(fromFile){
     if (fromFile && tokenValid() && folderId){
       savebar("Guardando o EPUB no seu Drive…");
       try { const f = await uploadToDrive(EPUB_NAME,
-        new Blob([buf],{type:"application/epub+zip"}), epubId);
-        epubId = f.id; savebar("EPUB guardado no Drive ✓","ok"); }
+        new Blob([buf],{type:"application/epub+zip"}), epubIsOwn ? epubId : null);
+        epubId = f.id; epubIsOwn = true; savebar("EPUB guardado no Drive ✓","ok"); }
       catch(e){ savebar("Não consegui guardar o EPUB no Drive, mas ele ficou neste aparelho.","err"); }
     }
     enterApp();
   } catch(e){
-    $("#prep-msg").textContent = "Não consegui preparar a Bíblia: " + (e.message||e);
+    $("#prep-msg").textContent = "Não consegui baixar/preparar a Bíblia automaticamente (" + (e.message||e) + "). Confira a internet e toque em Tentar de novo — ou envie o arquivo EPUB manualmente.";
     $("#prep-actions").classList.remove("hidden");
   }
 }
@@ -1114,7 +1122,7 @@ async function startApp(forcePrepare){
   }
   if (!bible || forcePrepare){
     if (tokenValid()){ await prepareBible(); return; }
-    if (!bible){ showLogin("Entre com o Google para baixar a Bíblia do seu Drive na primeira vez."); return; }
+    if (!bible){ showLogin("Entre com o Google para baixar a Bíblia automaticamente na primeira vez."); return; }
   }
   enterApp();
 }
