@@ -500,7 +500,18 @@ function setTab(t, fromPop){
   else renderSettings();
   window.scrollTo(0,0);
 }
-document.querySelectorAll("#bottom-nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+/* Lupinha da barra inferior: nova busca limpa, com o teclado aberto na hora.
+   Tudo síncrono dentro do toque para o Chrome Android abrir o teclado. */
+function goSearch(){
+  stage = "book";
+  sel = {book:null, chapter:null, verse:null, verseEnd:null};
+  setTab("buscar"); /* renderSearch já foca o campo da lupa */
+  focusSearch();
+}
+document.querySelectorAll("#bottom-nav button").forEach(b=>b.onclick=()=>{
+  if (b.dataset.tab === "buscar") goSearch();
+  else setTab(b.dataset.tab);
+});
 
 function focusSearch(){ const q=$("#q"); if(q){ q.focus({preventScroll:true}); } }
 
