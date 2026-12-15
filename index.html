@@ -82,6 +82,90 @@ label.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margin
 .loginhero img{width:104px;height:104px;border-radius:26px}
 .loginhero h1{font-size:30px;margin:14px 0 6px}
 .loginhero p{color:var(--muted);line-height:1.55}
+/* Tema Futurístico: fundo azul-preto, neon ciano/violeta, vidro tecnológico.
+   Só aparência — busca, leitura, histórico e ajustes funcionam igual. */
+html[data-theme="futuristico"] body{
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(124,58,237,.28), transparent 60%),
+    radial-gradient(800px 520px at -10% 0%, rgba(34,211,238,.20), transparent 55%),
+    linear-gradient(rgba(62,230,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(62,230,255,.045) 1px, transparent 1px),
+    var(--bg);
+  background-size:auto,auto,34px 34px,34px 34px,auto;
+  background-attachment:fixed;
+}
+html[data-theme="futuristico"] header.top h1,
+html[data-theme="futuristico"] .loginhero h1{
+  letter-spacing:.4px;text-shadow:0 0 14px rgba(62,230,255,.55),0 0 34px rgba(124,58,237,.45)}
+html[data-theme="futuristico"] header.top img,
+html[data-theme="futuristico"] .loginhero img{
+  border:1px solid rgba(62,230,255,.5);box-shadow:0 0 16px rgba(62,230,255,.35)}
+html[data-theme="futuristico"] .card{
+  background:linear-gradient(160deg,rgba(18,38,74,.92),rgba(6,13,30,.95));
+  border-color:rgba(62,230,255,.32);
+  box-shadow:0 0 0 1px rgba(62,230,255,.08),0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(160,230,255,.14)}
+html[data-theme="futuristico"] .btn{
+  background:linear-gradient(90deg,#22d3ee,#38bdf8 55%,#818cf8);
+  color:#02101f;box-shadow:0 0 18px rgba(56,189,248,.45)}
+html[data-theme="futuristico"] .btn.sec{
+  background:rgba(13,43,77,.75);color:var(--accent);
+  border:1px solid rgba(62,230,255,.45);box-shadow:inset 0 0 12px rgba(62,230,255,.12)}
+html[data-theme="futuristico"] nav.bottom{
+  background:rgba(5,11,26,.88);border-top:1px solid rgba(62,230,255,.4);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 -6px 24px rgba(34,211,238,.14)}
+html[data-theme="futuristico"] nav.bottom button.on{
+  color:var(--accent);background:rgba(13,43,77,.85);
+  box-shadow:inset 0 0 0 1px rgba(62,230,255,.5),0 0 14px rgba(62,230,255,.35);
+  text-shadow:0 0 10px rgba(62,230,255,.7)}
+html[data-theme="futuristico"] .searchbox{
+  background:linear-gradient(160deg,rgba(16,36,72,.96),rgba(5,12,28,.97));
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px rgba(62,230,255,.25),0 0 24px rgba(34,211,238,.4),0 12px 30px rgba(0,0,0,.55)}
+html[data-theme="futuristico"] .refline{text-shadow:0 0 10px rgba(62,230,255,.65)}
+html[data-theme="futuristico"] #q{caret-color:var(--accent);text-shadow:0 0 12px rgba(62,230,255,.35)}
+html[data-theme="futuristico"] .suggs button{
+  background:rgba(13,43,77,.8);border-color:rgba(62,230,255,.45);color:var(--ink)}
+html[data-theme="futuristico"] .suggs button:active{
+  background:linear-gradient(90deg,#22d3ee,#818cf8);color:#02101f}
+html[data-theme="futuristico"] h2.sec{color:#7dd3fc;letter-spacing:1.4px}
+html[data-theme="futuristico"] .bookgrid button{
+  border:1px solid rgba(62,230,255,.5);
+  box-shadow:inset 0 1px 0 rgba(170,235,255,.25),inset 0 0 18px rgba(34,211,238,.16),0 4px 14px rgba(0,0,0,.45);
+  text-shadow:0 0 8px rgba(62,230,255,.55)}
+html[data-theme="futuristico"] .bookgrid button:active{
+  filter:brightness(1.35);box-shadow:0 0 18px rgba(62,230,255,.65)}
+html[data-theme="futuristico"] .chapter{
+  background:linear-gradient(165deg,rgba(14,30,60,.94),rgba(5,11,25,.97));
+  border-color:rgba(62,230,255,.3);
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(160,230,255,.12)}
+html[data-theme="futuristico"] .vnum{text-shadow:0 0 8px rgba(62,230,255,.8)}
+html[data-theme="futuristico"] .verse.hl{box-shadow:0 0 14px var(--hl)}
+html[data-theme="futuristico"] .navbtn,
+html[data-theme="futuristico"] .rangebar{
+  background:rgba(10,24,50,.92);border-color:rgba(62,230,255,.4)}
+html[data-theme="futuristico"] #range-q{
+  background:rgba(4,10,24,.9);border-color:rgba(62,230,255,.5);caret-color:var(--accent)}
+html[data-theme="futuristico"] .swatches button.on{
+  border-color:var(--accent);box-shadow:0 0 16px rgba(62,230,255,.6)}
+html[data-theme="futuristico"] .fontrow button{
+  background:rgba(13,43,77,.85);border-color:rgba(62,230,255,.45)}
+html[data-theme="futuristico"] .preview{
+  background:rgba(4,10,24,.75);border-color:rgba(62,230,255,.35)}
+html[data-theme="futuristico"] .progress{background:rgba(13,43,77,.9)}
+html[data-theme="futuristico"] .progress>div{
+  background:linear-gradient(90deg,#22d3ee,#818cf8);box-shadow:0 0 12px rgba(56,189,248,.7)}
+html[data-theme="futuristico"] .toast{
+  background:rgba(8,22,46,.96);color:var(--ink);
+  border:1px solid rgba(62,230,255,.5);box-shadow:0 0 20px rgba(34,211,238,.4)}
+html[data-theme="futuristico"] #reconnect-bar{
+  background:rgba(46,32,4,.92);border-color:rgba(250,204,21,.55);color:#fde68a}
+html[data-theme="futuristico"] #savebar{background:rgba(46,32,4,.95);color:#fde68a}
+html[data-theme="futuristico"] #savebar.ok{background:rgba(4,42,24,.95);color:#86efac}
+html[data-theme="futuristico"] #savebar.err{background:rgba(52,8,10,.95);color:#fca5a5}
+@media (prefers-reduced-motion: reduce){
+  html[data-theme="futuristico"] *{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -191,7 +275,8 @@ const THEMES = [
  {id:"verde", nome:"Verde", bg:"#eff7ef",card:"#ffffff",ink:"#18301c",muted:"#5f7a64",line:"#d7ead7",accent:"#2f7d32",soft:"#e2f2e2",book:"#2f7d32",bookInk:"#ffffff"},
  {id:"vinho", nome:"Vinho", bg:"#faf1f2",card:"#ffffff",ink:"#38141c",muted:"#8a5f68",line:"#f0d9de",accent:"#8e2f45",soft:"#fae6ea",book:"#8e2f45",bookInk:"#ffffff"},
  {id:"areia", nome:"Areia", bg:"#faf6ec",card:"#fffdf7",ink:"#3a2c14",muted:"#8a7a5c",line:"#eadfc4",accent:"#9a6a1d",soft:"#f5ecd4",book:"#9a6a1d",bookInk:"#ffffff"},
- {id:"escuro", nome:"Escuro", bg:"#17131f",card:"#241d33",ink:"#f2edfa",muted:"#a99cc4",line:"#3a3050",accent:"#b794f6",soft:"#322850",book:"#4a3577",bookInk:"#ffffff"}];
+ {id:"escuro", nome:"Escuro", bg:"#17131f",card:"#241d33",ink:"#f2edfa",muted:"#a99cc4",line:"#3a3050",accent:"#b794f6",soft:"#322850",book:"#4a3577",bookInk:"#ffffff"},
+ {id:"futuristico", nome:"Futurístico", bg:"#040812",card:"#0a1428",ink:"#eaf6ff",muted:"#9fc2e8",line:"#1e4470",accent:"#3ee6ff",soft:"#0d2b4d",book:"linear-gradient(145deg,#0d2b52,#081630)",bookInk:"#eaf6ff",chrome:"#040812",swatch:"linear-gradient(145deg,#3ee6ff,#7c3aed)"}];
 const HIGHLIGHTS = [
  {id:"amarelo",nome:"Amarelo",bg:"#ffe58a",ink:"#241a38"},
  {id:"verde",nome:"Verde",bg:"#b7e7b0",ink:"#17301a"},
@@ -222,13 +307,14 @@ function savebar(msg, cls){ const b=$("#savebar"); if(!msg){b.classList.add("hid
 function applySettings(){
   const t = THEMES.find(x=>x.id===settings.theme) || THEMES[0];
   const h = HIGHLIGHTS.find(x=>x.id===settings.highlight) || HIGHLIGHTS[0];
+  document.documentElement.dataset.theme = t.id;
   const r = document.documentElement.style;
   r.setProperty("--bg",t.bg); r.setProperty("--card",t.card); r.setProperty("--ink",t.ink);
   r.setProperty("--muted",t.muted); r.setProperty("--line",t.line); r.setProperty("--accent",t.accent);
   r.setProperty("--accent-soft",t.soft); r.setProperty("--book",t.book); r.setProperty("--book-ink",t.bookInk);
   r.setProperty("--hl",h.bg); r.setProperty("--hl-ink",h.ink);
   r.setProperty("--read-size", settings.fontSize + "px");
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", t.accent);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", t.chrome || t.accent);
 }
 function persistLocal(){
   localStorage.setItem("biblia-settings", JSON.stringify(settings));
@@ -781,7 +867,7 @@ function renderSettings(){
     <div class="preview">Assim fica o texto da leitura neste tamanho de fonte. <span class="verse hl">Versículo destacado</span> para você ver a cor escolhida.</div>
     <label class="lbl">Tema do aplicativo</label>
     <div class="swatches">${THEMES.map(t=>`<div class="twrap">
-      <button data-theme="${t.id}" class="${settings.theme===t.id?"on":""}" style="background:${t.accent}" aria-label="Tema ${t.nome}"></button>
+      <button data-theme="${t.id}" class="${settings.theme===t.id?"on":""}" style="background:${t.swatch || t.accent}" aria-label="Tema ${t.nome}"></button>
       <span class="tname">${t.nome}</span></div>`).join("")}</div>
     <label class="lbl">Cor do destaque dos versículos</label>
     <div class="swatches">${HIGHLIGHTS.map(h=>`<div class="twrap">
