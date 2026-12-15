@@ -129,6 +129,15 @@ label.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margin
 </nav>
 <div id="toast-root"></div>
 
+<script>
+/* Guarda a casca do aplicativo no aparelho para abrir offline de verdade.
+   Registrado antes dos scripts externos para funcionar mesmo se eles falharem. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
@@ -142,8 +151,16 @@ const firebaseConfig = {
       appId: "1:833694130926:web:f6bf540fd2e8e7345a89ff",
       measurementId: "G-QGWTPPQ2Q6"
     };
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
+/* Sem internet e sem os scripts do Firebase em cache, o aplicativo ainda
+   precisa abrir com a Bíblia salva no aparelho — por isso o login é opcional
+   aqui e a busca/leitura local não depende dele. */
+const hasFirebase = typeof firebase !== "undefined" && !!firebase.auth;
+if (hasFirebase) firebase.initializeApp(firebaseConfig);
+const auth = hasFirebase ? firebase.auth() : {
+  currentUser: null,
+  onAuthStateChanged(cb){ cb(null); return () => {}; },
+  signOut(){ return Promise.resolve(); }
+};
 const FOLDER_NAME = "Bíblia Rápida";
 const EPUB_NAME = "nwt_T.epub";
 const DATA_NAME = "biblia-rapida-dados.json";
@@ -334,6 +351,11 @@ function setToken(t){ if(!t) return; accessToken=t; tokenExp=Date.now()+50*60*10
 function provider(){ const p=new firebase.auth.GoogleAuthProvider();
   p.addScope("https://www.googleapis.com/auth/drive"); return p; }
 async function signIn(){
+  if (!hasFirebase || !navigator.onLine){
+    toast("Sem internet agora. A Bíblia salva neste aparelho continua funcionando; conecte para sincronizar.");
+    if (bible) enterApp();
+    return;
+  }
   $("#login-msg").textContent = "Abrindo o login do Google…";
   try {
     const res = auth.currentUser ? await auth.currentUser.reauthenticateWithPopup(provider())
@@ -595,7 +617,7 @@ function onSearchInput(e){
     const matches = bookMatches(typed);
     updateSuggestions(typed);
     if (exact !== null && matches.length === 1) chooseBook(exact);
-    else if (matches.length === 1 && norm(typed).length >= 2) chooseBook(matches[0]);
+    else if (matches.length === 1 && norm(typed).length >= 1) chooseBook(matches[0]);
     return;
   }
   if (stage === "chapter"){
@@ -823,9 +845,19 @@ async function prepareBible(fromFile){
 function enterApp(){
   showOnly("app-view");
   $("#hdr-user").textContent = user ? (user.displayName || user.email || "") : "";
-  showReconnect(!tokenValid());
+  showReconnect(!tokenValid() || !navigator.onLine);
   setTab("buscar");
 }
+/* Sem internet: a busca e a leitura usam a Bíblia salva no aparelho.
+   Quando a internet volta, retoma a sincronização de histórico/ajustes. */
+window.addEventListener("offline", ()=>{ if (bible) showReconnect(true); });
+window.addEventListener("online", async ()=>{
+  if (!bible) return;
+  if (tokenValid()){
+    try { await findDriveFiles(); await pullData(); scheduleSync(); showReconnect(false); }
+    catch(e){ showReconnect(true); }
+  } else showReconnect(true);
+});
 async function startApp(forcePrepare){
   if (tokenValid()){
     try { await findDriveFiles(); await pullData(); } catch(e){ if (!bible) throw e; }
