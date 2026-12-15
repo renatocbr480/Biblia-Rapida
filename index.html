@@ -61,6 +61,22 @@ h2.sec{font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:var(--m
 .vnum{font-size:.62em;font-weight:800;color:var(--accent);vertical-align:super;margin-right:3px}
 .verse{border-radius:6px;padding:1px 2px}
 .verse.hl{background:var(--hl);color:var(--hl-ink)}
+/* Destaque em traço embaixo das palavras (reto, onda, duplo, pontilhado) */
+html[data-hl-style="traco"] .verse.hl,
+html[data-hl-style="onda"] .verse.hl,
+html[data-hl-style="duplo"] .verse.hl,
+html[data-hl-style="pontilhado"] .verse.hl{
+  background:transparent;color:inherit;border-radius:0;box-shadow:none;
+  text-decoration-line:underline;text-decoration-color:var(--hl-line);
+  text-underline-offset:5px;text-decoration-skip-ink:none}
+html[data-hl-style="traco"] .verse.hl{text-decoration-style:solid;text-decoration-thickness:3px}
+html[data-hl-style="onda"] .verse.hl{text-decoration-style:wavy;text-decoration-thickness:2.5px}
+html[data-hl-style="duplo"] .verse.hl{text-decoration-style:double;text-decoration-thickness:3px}
+html[data-hl-style="pontilhado"] .verse.hl{text-decoration-style:dotted;text-decoration-thickness:3.5px}
+.hlstyles{display:flex;flex-wrap:wrap;gap:8px}
+.hlstyles button{border:2px solid var(--line);background:var(--bg);color:var(--ink);
+  border-radius:14px;padding:10px 14px;font-weight:750;font-size:15px}
+.hlstyles button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 /* Histórico e ajustes */
 .histitem{display:flex;gap:10px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .histitem:last-child{border-bottom:0}.histitem .grow{flex:1}.histitem b{font-size:16px}
@@ -69,8 +85,8 @@ label.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margin
 .swatches{display:flex;flex-wrap:wrap;gap:10px}
 .swatches button{width:52px;height:52px;border-radius:16px;border:3px solid transparent;padding:0}
 .swatches button.on{border-color:var(--ink);transform:scale(1.06)}
-.swatches .tname{display:block;font-size:11px;font-weight:700;color:var(--muted);text-align:center;margin-top:4px}
-.twrap{display:flex;flex-direction:column;align-items:center}
+.swatches .tname{display:block;font-size:11px;font-weight:700;color:var(--muted);text-align:center;margin-top:4px;line-height:1.25}
+.twrap{display:flex;flex-direction:column;align-items:center;width:66px}
 .fontrow{display:flex;align-items:center;gap:12px}
 .fontrow button{width:52px;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--accent-soft);font-weight:850;color:var(--accent)}
 .fontrow .fval{flex:1;text-align:center;font-weight:800;font-size:18px}
@@ -165,6 +181,129 @@ html[data-theme="futuristico"] #savebar.ok{background:rgba(4,42,24,.95);color:#8
 html[data-theme="futuristico"] #savebar.err{background:rgba(52,8,10,.95);color:#fca5a5}
 @media (prefers-reduced-motion: reduce){
   html[data-theme="futuristico"] *{transition:none!important;animation:none!important}
+}
+
+/* Temas novos: Futurístico Claro, Dourado Gradiente e paisagens.
+   Só aparência (gradientes CSS, sem imagens) — funcionalidades iguais. */
+html[data-theme="futuristico-claro"]{--btnbg:linear-gradient(90deg,#06b6d4,#3b82f6 55%,#8b5cf6);--btnink:#ffffff}
+html[data-theme="dourado"]{--btnbg:linear-gradient(100deg,#a97b12,#e9c44c 45%,#f7e08a 60%,#c99a1f);--btnink:#3a2a05}
+html[data-theme="por-do-sol"]{--btnbg:linear-gradient(90deg,#f97316,#ec4899 60%,#8b5cf6);--btnink:#ffffff}
+html[data-theme="oceano"]{--btnbg:linear-gradient(90deg,#0369a1,#0891b2 55%,#14b8a6);--btnink:#ffffff}
+html[data-theme="floresta"]{--btnbg:linear-gradient(90deg,#14532d,#2e7d32 60%,#66bb6a);--btnink:#ffffff}
+html[data-theme="amanhecer"]{--btnbg:linear-gradient(90deg,#38bdf8,#818cf8 55%,#fbbf24);--btnink:#17365d}
+html[data-theme="futuristico-claro"] body,
+html[data-theme="dourado"] body,
+html[data-theme="por-do-sol"] body,
+html[data-theme="oceano"] body,
+html[data-theme="floresta"] body,
+html[data-theme="amanhecer"] body{background-attachment:fixed}
+html[data-theme="futuristico-claro"] body{
+  background:
+    radial-gradient(820px 460px at 88% -8%, rgba(139,92,246,.20), transparent 60%),
+    radial-gradient(760px 500px at -10% 0%, rgba(34,211,238,.24), transparent 55%),
+    linear-gradient(rgba(14,165,233,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14,165,233,.07) 1px, transparent 1px),
+    linear-gradient(180deg,#f2f9ff,#e3f0ff);
+  background-size:auto,auto,34px 34px,34px 34px,auto}
+html[data-theme="dourado"] body{
+  background:
+    radial-gradient(820px 480px at 85% -10%, rgba(242,201,76,.45), transparent 60%),
+    radial-gradient(700px 520px at -12% 8%, rgba(212,175,55,.30), transparent 55%),
+    linear-gradient(180deg,#fffaf0,#f8ead0)}
+html[data-theme="por-do-sol"] body{
+  background:
+    radial-gradient(560px 360px at 50% -6%, rgba(255,183,77,.75), transparent 62%),
+    linear-gradient(180deg,#3b1d5e 0%,#93336b 34%,#e4572e 62%,#f7b267 100%)}
+html[data-theme="oceano"] body{
+  background:
+    radial-gradient(760px 420px at 85% -8%, rgba(45,212,191,.35), transparent 60%),
+    radial-gradient(900px 300px at 50% 112%, rgba(20,184,166,.45), transparent 65%),
+    linear-gradient(180deg,#082f49 0%,#075985 48%,#0e7490 100%)}
+html[data-theme="floresta"] body{
+  background:
+    radial-gradient(720px 460px at 88% -10%, rgba(134,239,172,.28), transparent 60%),
+    radial-gradient(820px 520px at -12% 6%, rgba(74,222,128,.18), transparent 55%),
+    linear-gradient(180deg,#0c2b18 0%,#14532d 55%,#1b4332 100%)}
+html[data-theme="amanhecer"] body{
+  background:
+    radial-gradient(560px 380px at 50% -8%, rgba(253,224,71,.65), transparent 62%),
+    linear-gradient(180deg,#7dd3fc 0%,#bae6fd 42%,#fef3c7 100%)}
+/* Cartões, busca, leitura e barra inferior no clima de cada paisagem */
+html[data-theme="futuristico-claro"] .card,
+html[data-theme="dourado"] .card,
+html[data-theme="por-do-sol"] .card,
+html[data-theme="oceano"] .card,
+html[data-theme="floresta"] .card,
+html[data-theme="amanhecer"] .card,
+html[data-theme="futuristico-claro"] .chapter,
+html[data-theme="dourado"] .chapter,
+html[data-theme="por-do-sol"] .chapter,
+html[data-theme="oceano"] .chapter,
+html[data-theme="floresta"] .chapter,
+html[data-theme="amanhecer"] .chapter{
+  box-shadow:0 10px 30px rgba(20,20,50,.16);border-color:color-mix(in srgb,var(--accent) 32%,var(--line))}
+html[data-theme="futuristico-claro"] .searchbox{
+  border-color:#22d3ee;box-shadow:0 0 0 1px rgba(34,211,238,.35),0 0 22px rgba(34,211,238,.35),0 12px 28px rgba(30,80,160,.18)}
+html[data-theme="dourado"] .searchbox{
+  border-color:#c99a1f;box-shadow:0 0 0 1px rgba(201,154,31,.35),0 0 20px rgba(242,201,76,.45),0 12px 28px rgba(120,85,10,.18)}
+html[data-theme="por-do-sol"] .searchbox,
+html[data-theme="oceano"] .searchbox,
+html[data-theme="floresta"] .searchbox,
+html[data-theme="amanhecer"] .searchbox{
+  box-shadow:0 12px 30px rgba(20,20,50,.28)}
+html[data-theme="futuristico-claro"] .btn,
+html[data-theme="dourado"] .btn,
+html[data-theme="por-do-sol"] .btn,
+html[data-theme="oceano"] .btn,
+html[data-theme="floresta"] .btn,
+html[data-theme="amanhecer"] .btn{
+  background:var(--btnbg);color:var(--btnink);box-shadow:0 8px 22px rgba(20,20,60,.25)}
+html[data-theme="futuristico-claro"] .btn.sec,
+html[data-theme="dourado"] .btn.sec,
+html[data-theme="por-do-sol"] .btn.sec,
+html[data-theme="oceano"] .btn.sec,
+html[data-theme="floresta"] .btn.sec,
+html[data-theme="amanhecer"] .btn.sec{
+  background:var(--accent-soft);color:var(--accent);box-shadow:none}
+html[data-theme="futuristico-claro"] nav.bottom,
+html[data-theme="dourado"] nav.bottom,
+html[data-theme="por-do-sol"] nav.bottom,
+html[data-theme="oceano"] nav.bottom,
+html[data-theme="floresta"] nav.bottom,
+html[data-theme="amanhecer"] nav.bottom{
+  background:color-mix(in srgb,var(--card) 90%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid color-mix(in srgb,var(--accent) 40%,var(--line))}
+html[data-theme="futuristico-claro"] .bookgrid button,
+html[data-theme="dourado"] .bookgrid button,
+html[data-theme="por-do-sol"] .bookgrid button,
+html[data-theme="oceano"] .bookgrid button,
+html[data-theme="floresta"] .bookgrid button,
+html[data-theme="amanhecer"] .bookgrid button{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 16px rgba(20,20,50,.25)}
+html[data-theme="dourado"] header.top h1,
+html[data-theme="dourado"] .loginhero h1{
+  background:linear-gradient(100deg,#8a6414,#d4af37 55%,#a97b12);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme="por-do-sol"] header.top h1,
+html[data-theme="oceano"] header.top h1,
+html[data-theme="floresta"] header.top h1,
+html[data-theme="por-do-sol"] .sub,
+html[data-theme="oceano"] .sub,
+html[data-theme="floresta"] .sub{color:#ffffff;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+html[data-theme="por-do-sol"] h2.sec,
+html[data-theme="oceano"] h2.sec,
+html[data-theme="floresta"] h2.sec{color:#ffffff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+html[data-theme="futuristico-claro"] header.top h1,
+html[data-theme="futuristico-claro"] .loginhero h1{
+  text-shadow:0 0 16px rgba(34,211,238,.45)}
+@media (prefers-reduced-motion: reduce){
+  html[data-theme="futuristico-claro"] *,
+  html[data-theme="dourado"] *,
+  html[data-theme="por-do-sol"] *,
+  html[data-theme="oceano"] *,
+  html[data-theme="floresta"] *,
+  html[data-theme="amanhecer"] *{transition:none!important;animation:none!important}
 }
 </style>
 </head>
@@ -276,14 +415,29 @@ const THEMES = [
  {id:"vinho", nome:"Vinho", bg:"#faf1f2",card:"#ffffff",ink:"#38141c",muted:"#8a5f68",line:"#f0d9de",accent:"#8e2f45",soft:"#fae6ea",book:"#8e2f45",bookInk:"#ffffff"},
  {id:"areia", nome:"Areia", bg:"#faf6ec",card:"#fffdf7",ink:"#3a2c14",muted:"#8a7a5c",line:"#eadfc4",accent:"#9a6a1d",soft:"#f5ecd4",book:"#9a6a1d",bookInk:"#ffffff"},
  {id:"escuro", nome:"Escuro", bg:"#17131f",card:"#241d33",ink:"#f2edfa",muted:"#a99cc4",line:"#3a3050",accent:"#b794f6",soft:"#322850",book:"#4a3577",bookInk:"#ffffff"},
- {id:"futuristico", nome:"Futurístico", bg:"#040812",card:"#0a1428",ink:"#eaf6ff",muted:"#9fc2e8",line:"#1e4470",accent:"#3ee6ff",soft:"#0d2b4d",book:"linear-gradient(145deg,#0d2b52,#081630)",bookInk:"#eaf6ff",chrome:"#040812",swatch:"linear-gradient(145deg,#3ee6ff,#7c3aed)"}];
+ {id:"futuristico", nome:"Futurístico", bg:"#040812",card:"#0a1428",ink:"#eaf6ff",muted:"#9fc2e8",line:"#1e4470",accent:"#3ee6ff",soft:"#0d2b4d",book:"linear-gradient(145deg,#0d2b52,#081630)",bookInk:"#eaf6ff",chrome:"#040812",swatch:"linear-gradient(145deg,#3ee6ff,#7c3aed)"},
+ {id:"futuristico-claro", nome:"Futurístico Claro", bg:"#eef6ff",card:"#ffffff",ink:"#10233f",muted:"#54708f",line:"#c9e2f7",accent:"#0284c7",soft:"#e0f2fe",book:"linear-gradient(145deg,#e0f2fe,#ede9fe)",bookInk:"#0c3a5e",chrome:"#eef6ff",swatch:"linear-gradient(145deg,#a5f3fc,#c4b5fd)"},
+ {id:"dourado", nome:"Dourado", bg:"#fff8e7",card:"#fffdf6",ink:"#3d2c07",muted:"#8a7440",line:"#ecd9a8",accent:"#a97b12",soft:"#f9edc9",book:"linear-gradient(145deg,#8a6414,#d4af37 60%,#b8860b)",bookInk:"#ffffff",chrome:"#fff3d6",swatch:"linear-gradient(120deg,#a97b12,#f7e08a 55%,#c99a1f)"},
+ {id:"por-do-sol", nome:"Pôr do Sol", bg:"#93336b",card:"#fff7ed",ink:"#3b1d2e",muted:"#8a5f6e",line:"#f3d5c0",accent:"#d9480f",soft:"#ffe8d6",book:"linear-gradient(145deg,#f97316,#ec4899)",bookInk:"#ffffff",chrome:"#93336b",swatch:"linear-gradient(180deg,#3b1d5e,#e4572e 65%,#f7b267)"},
+ {id:"oceano", nome:"Oceano", bg:"#075985",card:"#f0fbff",ink:"#07304a",muted:"#4d748c",line:"#bfe3f2",accent:"#0284c7",soft:"#e0f2fe",book:"linear-gradient(145deg,#0369a1,#14b8a6)",bookInk:"#ffffff",chrome:"#082f49",swatch:"linear-gradient(180deg,#082f49,#0891b2 60%,#2dd4bf)"},
+ {id:"floresta", nome:"Floresta", bg:"#14532d",card:"#f4fbf2",ink:"#17351f",muted:"#5c7a63",line:"#cfe8cf",accent:"#2e7d32",soft:"#e2f2e2",book:"linear-gradient(145deg,#14532d,#4caf50)",bookInk:"#ffffff",chrome:"#0c2b18",swatch:"linear-gradient(180deg,#0c2b18,#2e7d32 60%,#86efac)"},
+ {id:"amanhecer", nome:"Amanhecer", bg:"#bae6fd",card:"#ffffff",ink:"#1e3a5f",muted:"#5d7a9c",line:"#cfe6f7",accent:"#0369a1",soft:"#e0f2fe",book:"linear-gradient(145deg,#38bdf8,#fbbf24)",bookInk:"#17365d",chrome:"#bae6fd",swatch:"linear-gradient(180deg,#7dd3fc,#fef3c7)"}];
 const HIGHLIGHTS = [
- {id:"amarelo",nome:"Amarelo",bg:"#ffe58a",ink:"#241a38"},
- {id:"verde",nome:"Verde",bg:"#b7e7b0",ink:"#17301a"},
- {id:"azul",nome:"Azul",bg:"#aed6ff",ink:"#122a42"},
- {id:"rosa",nome:"Rosa",bg:"#ffc4d6",ink:"#421222"},
- {id:"laranja",nome:"Laranja",bg:"#ffd0a3",ink:"#42260e"},
- {id:"roxo",nome:"Roxo",bg:"#d9c6ff",ink:"#2c1750"}];
+ {id:"amarelo",nome:"Amarelo",bg:"#ffe58a",ink:"#241a38",line:"#eab308"},
+ {id:"verde",nome:"Verde",bg:"#b7e7b0",ink:"#17301a",line:"#22c55e"},
+ {id:"azul",nome:"Azul",bg:"#aed6ff",ink:"#122a42",line:"#3b82f6"},
+ {id:"rosa",nome:"Rosa",bg:"#ffc4d6",ink:"#421222",line:"#ec4899"},
+ {id:"laranja",nome:"Laranja",bg:"#ffd0a3",ink:"#42260e",line:"#f97316"},
+ {id:"roxo",nome:"Roxo",bg:"#d9c6ff",ink:"#2c1750",line:"#8b5cf6"},
+ {id:"vermelho",nome:"Vermelho",bg:"#fecaca",ink:"#450a0a",line:"#ef4444"},
+ {id:"turquesa",nome:"Turquesa",bg:"#99f6e4",ink:"#042f2e",line:"#14b8a6"}];
+/* Estilo do destaque: fundo colorido ou traço embaixo das palavras */
+const HL_STYLES = [
+ {id:"fundo",nome:"Fundo colorido"},
+ {id:"traco",nome:"Traço reto"},
+ {id:"onda",nome:"Traço onda"},
+ {id:"duplo",nome:"Traço duplo"},
+ {id:"pontilhado",nome:"Pontilhado"}];
 
 let user = null;
 let accessToken = localStorage.getItem("biblia-token") || null;
@@ -291,7 +445,7 @@ let tokenExp = +localStorage.getItem("biblia-token-exp") || 0;
 let folderId = null, epubId = null, dataId = null, dataModified = null;
 let bible = null; /* {books:[{chapters:[[versos...]]}], builtAt, epubId, epubModified} */
 let tab = "buscar";
-let settings = { fontSize: 19, theme: "roxo", highlight: "amarelo", updatedAt: 0 };
+let settings = { fontSize: 19, theme: "roxo", highlight: "amarelo", hlStyle: "fundo", updatedAt: 0 };
 let historyList = [];
 try { const s = JSON.parse(localStorage.getItem("biblia-settings") || "null"); if (s) settings = {...settings, ...s}; } catch(e){}
 try { historyList = JSON.parse(localStorage.getItem("biblia-history") || "[]"); } catch(e){}
@@ -307,12 +461,14 @@ function savebar(msg, cls){ const b=$("#savebar"); if(!msg){b.classList.add("hid
 function applySettings(){
   const t = THEMES.find(x=>x.id===settings.theme) || THEMES[0];
   const h = HIGHLIGHTS.find(x=>x.id===settings.highlight) || HIGHLIGHTS[0];
+  const hs = HL_STYLES.find(x=>x.id===settings.hlStyle) || HL_STYLES[0];
   document.documentElement.dataset.theme = t.id;
+  document.documentElement.dataset.hlStyle = hs.id;
   const r = document.documentElement.style;
   r.setProperty("--bg",t.bg); r.setProperty("--card",t.card); r.setProperty("--ink",t.ink);
   r.setProperty("--muted",t.muted); r.setProperty("--line",t.line); r.setProperty("--accent",t.accent);
   r.setProperty("--accent-soft",t.soft); r.setProperty("--book",t.book); r.setProperty("--book-ink",t.bookInk);
-  r.setProperty("--hl",h.bg); r.setProperty("--hl-ink",h.ink);
+  r.setProperty("--hl",h.bg); r.setProperty("--hl-ink",h.ink); r.setProperty("--hl-line",h.line || h.bg);
   r.setProperty("--read-size", settings.fontSize + "px");
   document.querySelector('meta[name="theme-color"]').setAttribute("content", t.chrome || t.accent);
 }
@@ -864,14 +1020,21 @@ function renderSettings(){
       <div class="fval">${settings.fontSize}</div>
       <button id="font-plus" aria-label="Aumentar fonte">A+</button>
     </div>
-    <div class="preview">Assim fica o texto da leitura neste tamanho de fonte. <span class="verse hl">Versículo destacado</span> para você ver a cor escolhida.</div>
+    <div class="preview">Assim fica o texto da leitura neste tamanho de fonte. <span class="verse hl">Versículo destacado</span> para você ver o destaque escolhido.</div>
     <label class="lbl">Tema do aplicativo</label>
     <div class="swatches">${THEMES.map(t=>`<div class="twrap">
       <button data-theme="${t.id}" class="${settings.theme===t.id?"on":""}" style="background:${t.swatch || t.accent}" aria-label="Tema ${t.nome}"></button>
       <span class="tname">${t.nome}</span></div>`).join("")}</div>
-    <label class="lbl">Cor do destaque dos versículos</label>
+    <label class="lbl">Estilo do destaque dos versículos</label>
+    <div class="hlstyles">${HL_STYLES.map(st=>{
+      const cur = HIGHLIGHTS.find(x=>x.id===settings.highlight) || HIGHLIGHTS[0];
+      const deco = st.id==="fundo" ? `background:${cur.bg};color:${cur.ink};border-radius:5px;padding:0 5px`
+        : `text-decoration:underline ${st.id==="onda"?"wavy":st.id==="duplo"?"double":st.id==="pontilhado"?"dotted":"solid"} ${cur.line || cur.bg} ${st.id==="pontilhado"?"3.5px":"3px"};text-underline-offset:5px`;
+      return `<button data-hlstyle="${st.id}" class="${(settings.hlStyle||"fundo")===st.id?"on":""}"><span style="${deco}">Aa</span> ${st.nome}</button>`;
+    }).join("")}</div>
+    <label class="lbl">Cor do destaque</label>
     <div class="swatches">${HIGHLIGHTS.map(h=>`<div class="twrap">
-      <button data-hl="${h.id}" class="${settings.highlight===h.id?"on":""}" style="background:${h.bg}" aria-label="Destaque ${h.nome}"></button>
+      <button data-hl="${h.id}" class="${settings.highlight===h.id?"on":""}" style="background:${h.bg};box-shadow:inset 0 -7px 0 ${h.line || h.bg}" aria-label="Destaque ${h.nome}"></button>
       <span class="tname">${h.nome}</span></div>`).join("")}</div>
   </div>
   <div class="card">
@@ -884,6 +1047,7 @@ function renderSettings(){
   $("#font-plus").onclick = ()=>{ settings.fontSize=Math.min(30,settings.fontSize+1); touchSettings(); renderSettings(); };
   v.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{ settings.theme=b.dataset.theme; touchSettings(); renderSettings(); });
   v.querySelectorAll("[data-hl]").forEach(b=>b.onclick=()=>{ settings.highlight=b.dataset.hl; touchSettings(); renderSettings(); });
+  v.querySelectorAll("[data-hlstyle]").forEach(b=>b.onclick=()=>{ settings.hlStyle=b.dataset.hlstyle; touchSettings(); renderSettings(); });
   $("#btn-reprepare").onclick = async ()=>{ await idbDel("bible-index"); bible=null; await startApp(true); };
   $("#btn-logout").onclick = async ()=>{
     await auth.signOut().catch(()=>{});
