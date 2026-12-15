@@ -1,0 +1,17 @@
+{
+  "name": "Bíblia Rápida",
+  "short_name": "Bíblia",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#c9c9c9",
+  "theme_color": "#c9c9c9",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
