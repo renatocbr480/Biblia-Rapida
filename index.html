@@ -815,20 +815,34 @@ function exactBook(query){
   return null;
 }
 /* Número digitado já só pode ser ele mesmo? (ex.: máximo 18, digitou "2" → sim) */
-function numericAdvance(typed, max){
+function numericAdvance(typed, max, valid){
   const t = String(typed||"").replace(/\D/g,"");
   if (!t) return null;
-  const cands = [];
-  for (let n=1;n<=max;n++) if (String(n).startsWith(t)) cands.push(n);
+  const pool = valid && valid.length ? valid : Array.from({length:max},(_,i)=>i+1);
+  const cands = pool.filter(n=>String(n).startsWith(t));
   if (cands.length === 1 && String(cands[0]) === t) return cands[0];
   return null;
 }
-function numericValid(typed, max){
+function numericValid(typed, max, valid){
   const n = parseInt(String(typed||"").replace(/\D/g,""),10);
-  return (n>=1 && n<=max) ? n : null;
+  if (!(n>=1 && n<=max)) return null;
+  if (valid && valid.length && !valid.includes(n)) return null;
+  return n;
 }
 function chapterCount(book){ return bible.books[book].chapters.length; }
-function verseCount(book, chapter){ return (bible.books[book].chapters[chapter-1]||[]).filter(Boolean).length; }
+/* Números reais dos versículos do capítulo. Quase sempre 1..N, mas João 8
+   na Tradução do Novo Mundo começa no versículo 12 (1-11 não vêm no EPUB):
+   contar só os textos presentes fazia o capítulo parecer ir até o 48. */
+function verseNumbers(book, chapter){
+  const verses = bible.books[book].chapters[chapter-1] || [];
+  const out = [];
+  verses.forEach((text, idx)=>{ if (text) out.push(idx+1); });
+  return out;
+}
+function verseCount(book, chapter){
+  const nums = verseNumbers(book, chapter);
+  return nums.length ? nums[nums.length-1] : 0;
+}
 function refText(){
   if (sel.book===null) return "";
   let r = BOOK_META[sel.book][0];
@@ -918,8 +932,8 @@ function renderSearchBody(){
     return;
   }
   if (stage === "verse"){
-    const max = verseCount(sel.book, sel.chapter); let s="";
-    for(let n=1;n<=max;n++) s+=`<button data-vs="${n}">${n}</button>`;
+    let s="";
+    for(const n of verseNumbers(sel.book, sel.chapter)) s+=`<button data-vs="${n}">${n}</button>`;
     body.innerHTML = `<h2 class="sec">${esc(refText())} — versículo</h2><div class="bookgrid">${s}</div>
       <button class="btn sec" id="btn-whole-chapter" style="margin-top:14px">Ler o capítulo inteiro</button>`;
     body.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>chooseVerse(+b.dataset.vs));
@@ -941,8 +955,13 @@ function updateSuggestions(typed){
     const max = chapterCount(sel.book);
     box.innerHTML = ""; hint.textContent = `${BOOK_META[sel.book][0]} tem ${max} capítulo${max>1?"s":""}. Digite o número — quando não houver outra opção, ele avança sozinho.`;
   } else if (stage === "verse"){
-    const max = verseCount(sel.book, sel.chapter);
-    box.innerHTML = ""; hint.textContent = `Este capítulo vai até o versículo ${max}. Digite o número — quando não houver outra opção, ele cai direto no versículo.`;
+    const nums = verseNumbers(sel.book, sel.chapter);
+    const max = nums.length ? nums[nums.length-1] : 0;
+    const first = nums.length ? nums[0] : 1;
+    box.innerHTML = ""; hint.textContent = (first > 1
+      ? `Este capítulo começa no versículo ${first} e vai até o ${max}. `
+      : `Este capítulo vai até o versículo ${max}. `)
+      + "Digite o número — quando não houver outra opção, ele cai direto no versículo.";
   }
 }
 function onSearchInput(e){
@@ -961,7 +980,7 @@ function onSearchInput(e){
     return;
   }
   if (stage === "verse"){
-    const n = numericAdvance(typed, verseCount(sel.book, sel.chapter));
+    const n = numericAdvance(typed, verseCount(sel.book, sel.chapter), verseNumbers(sel.book, sel.chapter));
     if (n) chooseVerse(n);
   }
 }
@@ -975,7 +994,7 @@ function confirmStage(){
   } else if (stage === "chapter"){
     const n = numericValid(typed, chapterCount(sel.book)); if (n) chooseChapter(n);
   } else if (stage === "verse"){
-    const n = numericValid(typed, verseCount(sel.book, sel.chapter)); if (n) chooseVerse(n);
+    const n = numericValid(typed, verseCount(sel.book, sel.chapter), verseNumbers(sel.book, sel.chapter)); if (n) chooseVerse(n);
   }
 }
 function chooseBook(i){
@@ -1048,13 +1067,13 @@ function wireReading(){
   if (rq){
     rq.addEventListener("input", ()=>{
       const max = verseCount(sel.book, sel.chapter);
-      const n = numericAdvance(rq.value, max);
+      const n = numericAdvance(rq.value, max, verseNumbers(sel.book, sel.chapter));
       if (n && n >= sel.verse) applyRange(n);
       else if (n && n < sel.verse) toast("O versículo final precisa ser depois do " + sel.verse + ".");
     });
     rq.addEventListener("keydown", e=>{
       if (e.key === "Enter"){
-        const n = numericValid(rq.value, verseCount(sel.book, sel.chapter));
+        const n = numericValid(rq.value, verseCount(sel.book, sel.chapter), verseNumbers(sel.book, sel.chapter));
         if (n && n >= sel.verse) applyRange(n);
       }
     });
