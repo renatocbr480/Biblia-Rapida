@@ -592,8 +592,79 @@ async function parseEpub(buf, onProgress){
 
 /* ---------- Login Google + Drive ---------- */
 function tokenValid(){ return accessToken && Date.now() < tokenExp; }
-function setToken(t){ if(!t) return; accessToken=t; tokenExp=Date.now()+50*60*1000;
-  localStorage.setItem("biblia-token",t); localStorage.setItem("biblia-token-exp",String(tokenExp)); }
+function setToken(t, expiresInSec){ if(!t) return; accessToken=t;
+  const secs=Math.min(55*60, Math.max(60,(Number(expiresInSec)||3600)-300)); tokenExp=Date.now()+secs*1000;
+  localStorage.setItem("biblia-token",t); localStorage.setItem("biblia-token-exp",String(tokenExp));
+  silentLastFailAt=0; scheduleSilentRenew(); }
+/* ---------- Renovação silenciosa do acesso ao Drive (GIS) ---------- */
+const GOOGLE_OAUTH_CLIENT_ID = "833694130926-org4agvtgpdrnkarah9o37dt46bkalpb.apps.googleusercontent.com";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+let gisTokenClient = null, gisLoadPromise = null, silentRenewPromise = null;
+let silentRenewTimer = null, silentLastFailAt = 0, silentLoggedOut = false;
+function loadGis() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve(true);
+  if (gisLoadPromise) return gisLoadPromise;
+  gisLoadPromise = new Promise(resolve => {
+    const done = ok => resolve(!!ok);
+    const t = setTimeout(() => done(false), 8000);
+    const sc = document.createElement("script");
+    sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.defer = true;
+    sc.onload = () => { clearTimeout(t); done(window.google && google.accounts && google.accounts.oauth2); };
+    sc.onerror = () => { clearTimeout(t); gisLoadPromise = null; done(false); };
+    document.head.appendChild(sc);
+  });
+  return gisLoadPromise;
+}
+function scheduleSilentRenew() {
+  clearTimeout(silentRenewTimer); silentRenewTimer = null;
+  if (silentLoggedOut || !auth || !auth.currentUser || !tokenExp) return;
+  const delay = Math.max(15000, tokenExp - Date.now() - 5 * 60 * 1000);
+  silentRenewTimer = setTimeout(() => { trySilentRenew(); }, delay);
+}
+async function trySilentRenew() {
+  if (silentLoggedOut || !navigator.onLine || !auth || !auth.currentUser) return false;
+  if (tokenValid() && tokenExp - Date.now() > 5 * 60 * 1000) { scheduleSilentRenew(); return true; }
+  if (silentRenewPromise) return silentRenewPromise;
+  if (Date.now() - silentLastFailAt < 10 * 60 * 1000) return false;
+  const email = (auth.currentUser.email || "").toLowerCase();
+  if (!email) return false;
+  silentRenewPromise = (async () => {
+    try {
+      if (!(await loadGis())) throw new Error("gis indisponível");
+      const resp = await new Promise(resolve => {
+        let settled = false;
+        const finish = v => { if (!settled) { settled = true; resolve(v); } };
+        const timer = setTimeout(() => finish(null), 10000);
+        try {
+          if (!gisTokenClient) gisTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_OAUTH_CLIENT_ID, scope: DRIVE_SCOPE,
+            callback: () => {}, error_callback: () => {}
+          });
+          gisTokenClient.callback = r => { clearTimeout(timer); finish(r && r.access_token && !r.error ? r : null); };
+          gisTokenClient.error_callback = () => { clearTimeout(timer); finish(null); };
+          gisTokenClient.requestAccessToken({ prompt: "", login_hint: email });
+        } catch (e) { clearTimeout(timer); finish(null); }
+      });
+      if (!resp) throw new Error("renovação silenciosa não autorizada");
+      if (silentLoggedOut || !auth.currentUser || (auth.currentUser.email || "").toLowerCase() !== email) return false;
+      setToken(resp.access_token, resp.expires_in);
+      showReconnect(false);
+      try { await findDriveFiles(); await pullData(); scheduleSync(); showReconnect(false); }
+      catch (e) { if (bible) showReconnect(true); }
+      if (!bible) { try { await startApp(); } catch (e) {} }
+      return true;
+    } catch (e) {
+      silentLastFailAt = Date.now();
+      if (bible && !tokenValid()) showReconnect(true);
+      return false;
+    } finally { silentRenewPromise = null; }
+  })();
+  return silentRenewPromise;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && auth && auth.currentUser && (!tokenValid() || tokenExp - Date.now() <= 5 * 60 * 1000)) trySilentRenew();
+});
+
 function provider(){ const p=new firebase.auth.GoogleAuthProvider();
   p.addScope("https://www.googleapis.com/auth/drive"); return p; }
 async function signIn(){
@@ -621,7 +692,7 @@ async function drive(url, opts={}){
   const r = await fetch(url, {...opts, headers:{Authorization:"Bearer "+accessToken, ...(opts.headers||{})}});
   if (r.status === 401){ accessToken=null; tokenExp=0;
     localStorage.removeItem("biblia-token"); localStorage.removeItem("biblia-token-exp");
-    if (bible) showReconnect(true);
+    if (bible) showReconnect(true); trySilentRenew();
     throw new Error("Acesso ao Drive expirado — toque em Reconectar."); }
   if (!r.ok){ const t = await r.text(); throw new Error("Drive " + r.status + ": " + t.slice(0,200)); }
   return r;
@@ -1058,6 +1129,7 @@ function renderSettings(){
   v.querySelectorAll("[data-hlstyle]").forEach(b=>b.onclick=()=>{ settings.hlStyle=b.dataset.hlstyle; touchSettings(); renderSettings(); });
   $("#btn-reprepare").onclick = async ()=>{ await idbDel("bible-index"); bible=null; await startApp(true); };
   $("#btn-logout").onclick = async ()=>{
+    silentLoggedOut=true; clearTimeout(silentRenewTimer); silentRenewTimer=null;
     await auth.signOut().catch(()=>{});
     user=null; accessToken=null; tokenExp=0;
     ["biblia-token","biblia-token-exp"].forEach(k=>localStorage.removeItem(k));
@@ -1110,6 +1182,7 @@ function enterApp(){
    Quando a internet volta, retoma a sincronização de histórico/ajustes. */
 window.addEventListener("offline", ()=>{ if (bible) showReconnect(true); });
 window.addEventListener("online", async ()=>{
+  if (!tokenValid()) await trySilentRenew();
   if (!bible) return;
   if (tokenValid()){
     try { await findDriveFiles(); await pullData(); scheduleSync(); showReconnect(false); }
@@ -1133,9 +1206,11 @@ $("#epub-file").addEventListener("change", e=>{ const f=e.target.files[0]; if(f)
 
 auth.onAuthStateChanged(async u=>{
   user = u;
+  if (u) { silentLoggedOut=false; scheduleSilentRenew(); }
   if (u && tokenValid()){ try { await startApp(); } catch(e){ if (bible) enterApp(); else showLogin(e.message||String(e)); } }
-  else if (bible) enterApp();
-  else if (u) showLogin("Você já está identificado como " + (u.displayName||u.email) + ". Toque em entrar para autorizar o acesso à pasta do Drive.");
+  else if (bible) { enterApp(); if (u) trySilentRenew(); }
+  else if (u) { showLogin("Você já está identificado como " + (u.displayName||u.email) + ". Toque em entrar para autorizar o acesso à pasta do Drive.");
+    if (await trySilentRenew()) { try { await startApp(); } catch(e){} } }
   else showLogin();
 });
 (async function bootFromCache(){
