@@ -446,13 +446,19 @@ const HL_STYLES = [
 let user = null;
 let accessToken = localStorage.getItem("biblia-token") || null;
 let tokenExp = +localStorage.getItem("biblia-token-exp") || 0;
+let tokenOwnerUid = localStorage.getItem("biblia-token-uid") || null;
 let folderId = null, epubId = null, epubIsOwn = false, dataId = null, dataModified = null;
 let bible = null; /* {books:[{chapters:[[versos...]]}], builtAt, epubId, epubModified} */
 let tab = "buscar";
-let settings = { fontSize: 19, theme: "roxo", highlight: "amarelo", hlStyle: "fundo", updatedAt: 0 };
+/* dados-por-conta: histórico e ajustes são guardados por uid, para uma conta
+   nunca herdar nem enviar os dados de outra no mesmo aparelho. Sem conta
+   conhecida, começa limpo (padrões + histórico vazio) e nada é guardado. */
+const DEFAULT_SETTINGS = { fontSize: 19, theme: "roxo", highlight: "amarelo", hlStyle: "fundo", updatedAt: 0 };
+let settings = { ...DEFAULT_SETTINGS };
 let historyList = [];
-try { const s = JSON.parse(localStorage.getItem("biblia-settings") || "null"); if (s) settings = {...settings, ...s}; } catch(e){}
-try { historyList = JSON.parse(localStorage.getItem("biblia-history") || "[]"); } catch(e){}
+let dataUid = null;        /* conta dona dos dados em memória */
+let pendingSync = false;   /* mudança local ainda não enviada para a nuvem */
+let historyClearedAt = 0;  /* quando o histórico foi limpo (não ressuscita) */
 
 /* estado da busca rápida / leitura */
 let stage = "book";           /* book | chapter | verse | read */
@@ -476,9 +482,72 @@ function applySettings(){
   r.setProperty("--read-size", settings.fontSize + "px");
   document.querySelector('meta[name="theme-color"]').setAttribute("content", t.chrome || t.accent);
 }
+function accountKey(uid){ return "biblia-dados:" + uid; }
+function readAccountRecord(uid){
+  try { return JSON.parse(localStorage.getItem(accountKey(uid)) || "null"); } catch(e){ return null; }
+}
 function persistLocal(){
-  localStorage.setItem("biblia-settings", JSON.stringify(settings));
-  localStorage.setItem("biblia-history", JSON.stringify(historyList.slice(0,200)));
+  if (!dataUid) return; /* sem conta, nada é guardado nem herdado depois */
+  try { localStorage.setItem(accountKey(dataUid), JSON.stringify({
+    settings, history: historyList.slice(0,200), pending: pendingSync, historyClearedAt })); } catch(e){}
+}
+function loadAccountData(uid){
+  /* Migração única do formato antigo sem chave: o que já estava guardado vai
+     para a conta atualmente logada, uma só vez, sem duplicar nem apagar. */
+  let record = readAccountRecord(uid);
+  const legacySettings = localStorage.getItem("biblia-settings");
+  const legacyHistory = localStorage.getItem("biblia-history");
+  if (legacySettings !== null || legacyHistory !== null){
+    let ls = null, lh = [];
+    try { ls = JSON.parse(legacySettings || "null"); } catch(e){}
+    try { lh = JSON.parse(legacyHistory || "[]"); } catch(e){}
+    if (!Array.isArray(lh)) lh = [];
+    if (!record){
+      record = { settings: { ...DEFAULT_SETTINGS, ...(ls || {}) },
+                 history: lh.slice(0,200), pending: false, historyClearedAt: 0 };
+    } else {
+      record.history = Array.isArray(record.history) ? record.history : [];
+      const seen = new Set(record.history.map(h=>h.ref+"|"+h.ts));
+      for (const h of lh) if (!seen.has(h.ref+"|"+h.ts)) record.history.push(h);
+      record.history.sort((a,b)=>b.ts-a.ts);
+      record.history = record.history.slice(0,200);
+      if (ls && (ls.updatedAt||0) > ((record.settings||{}).updatedAt||0))
+        record.settings = { ...DEFAULT_SETTINGS, ...ls };
+    }
+    try {
+      localStorage.setItem(accountKey(uid), JSON.stringify(record));
+      localStorage.removeItem("biblia-settings");
+      localStorage.removeItem("biblia-history");
+    } catch(e){ /* mantém o formato antigo para tentar de novo no próximo login */ }
+  }
+  dataUid = uid;
+  settings = { ...DEFAULT_SETTINGS, ...((record && record.settings) || {}) };
+  historyClearedAt = (record && record.historyClearedAt) || 0;
+  historyList = ((record && record.history) || [])
+    .filter(h=>h && (!historyClearedAt || (h.ts||0) > historyClearedAt)).slice(0,200);
+  pendingSync = !!(record && record.pending);
+  applySettings();
+}
+/* Troca de conta: descarta da memória os dados e os ids do Drive da conta
+   anterior e carrega só os da conta nova (limpa, se nunca usou aqui). */
+function ensureAccountData(u){
+  const uid = u ? u.uid : null;
+  if (uid === dataUid) return;
+  clearTimeout(syncTimer); syncTimer = null;
+  folderId = null; dataId = null; dataModified = null; epubId = null; epubIsOwn = false;
+  if (!uid){
+    dataUid = null; settings = { ...DEFAULT_SETTINGS }; historyList = [];
+    pendingSync = false; historyClearedAt = 0; applySettings(); return;
+  }
+  if (accessToken && !tokenOwnerUid){
+    tokenOwnerUid = uid; localStorage.setItem("biblia-token-uid", uid);
+  }
+  if (accessToken && tokenOwnerUid !== uid){
+    /* Token da conta anterior nunca é usado na conta nova. */
+    accessToken = null; tokenExp = 0; tokenOwnerUid = null;
+    ["biblia-token","biblia-token-exp","biblia-token-uid"].forEach(k=>localStorage.removeItem(k));
+  }
+  loadAccountData(uid);
 }
 applySettings();
 
@@ -592,9 +661,10 @@ async function parseEpub(buf, onProgress){
 
 /* ---------- Login Google + Drive ---------- */
 function tokenValid(){ return accessToken && Date.now() < tokenExp; }
-function setToken(t, expiresInSec){ if(!t) return; accessToken=t;
+function setToken(t, expiresInSec, uid){ if(!t) return; accessToken=t;
   const secs=Math.min(55*60, Math.max(60,(Number(expiresInSec)||3600)-300)); tokenExp=Date.now()+secs*1000;
   localStorage.setItem("biblia-token",t); localStorage.setItem("biblia-token-exp",String(tokenExp));
+  if (uid){ tokenOwnerUid=uid; localStorage.setItem("biblia-token-uid",uid); }
   silentLastFailAt=0; scheduleSilentRenew(); }
 /* ---------- Renovação silenciosa do acesso ao Drive (GIS) ---------- */
 const GOOGLE_OAUTH_CLIENT_ID = "833694130926-org4agvtgpdrnkarah9o37dt46bkalpb.apps.googleusercontent.com";
@@ -657,9 +727,9 @@ async function trySilentRenew() {
       if (((about.user && about.user.emailAddress) || "").toLowerCase() !== email) throw new Error("token renovado é de outra conta");
       if (silentLoggedOut || !auth.currentUser || (auth.currentUser.email || "").toLowerCase() !== email) return false;
       silentLastOkAt = Date.now();
-      setToken(resp.access_token, resp.expires_in);
+      setToken(resp.access_token, resp.expires_in, auth.currentUser.uid);
       showReconnect(false);
-      try { await findDriveFiles(); await pullData(); scheduleSync(); showReconnect(false); }
+      try { await syncWithCloud(); showReconnect(false); }
       catch (e) { if (bible) showReconnect(true); }
       if (!bible) { try { await startApp(); } catch (e) {} }
       return true;
@@ -690,8 +760,9 @@ async function signIn(){
   try {
     const res = auth.currentUser ? await auth.currentUser.reauthenticateWithPopup(provider())
                                  : await auth.signInWithPopup(provider());
-    setToken(res.credential && res.credential.accessToken);
-    user = res.user; showReconnect(false);
+    user = res.user; ensureAccountData(res.user);
+    setToken(res.credential && res.credential.accessToken, 0, res.user.uid);
+    showReconnect(false);
     await startApp();
   } catch(e){ $("#login-msg").textContent = "Não consegui entrar: " + (e.message||e);
     toast("Não consegui reconectar: " + (e.message||e)); }
@@ -703,8 +774,8 @@ function showLogin(msg){ showOnly("login-view"); if(msg) $("#login-msg").textCon
 
 async function drive(url, opts={}){
   const r = await fetch(url, {...opts, headers:{Authorization:"Bearer "+accessToken, ...(opts.headers||{})}});
-  if (r.status === 401){ accessToken=null; tokenExp=0;
-    localStorage.removeItem("biblia-token"); localStorage.removeItem("biblia-token-exp");
+  if (r.status === 401){ accessToken=null; tokenExp=0; tokenOwnerUid=null;
+    ["biblia-token","biblia-token-exp","biblia-token-uid"].forEach(k=>localStorage.removeItem(k));
     if (bible) showReconnect(true); if (Date.now() - silentLastOkAt > 120000) trySilentRenew();
     throw new Error("Acesso ao Drive expirado — toque em Reconectar."); }
   if (!r.ok){ const t = await r.text(); throw new Error("Drive " + r.status + ": " + t.slice(0,200)); }
@@ -758,33 +829,83 @@ async function uploadToDrive(name, blob, existingId){
     { method:"POST", headers:{"Content-Type":"multipart/related; boundary="+boundary}, body });
 }
 
-/* histórico + ajustes no Drive (JSON pequeno) */
-let syncTimer = null, syncing = false;
-function scheduleSync(){ persistLocal(); clearTimeout(syncTimer); syncTimer = setTimeout(syncData, 1200); }
+/* histórico + ajustes no Drive (JSON pequeno).
+   Ordem segura: mudança local (inclusive limpar o histórico) vira pendência
+   guardada na conta; ao reconectar, a pendência SOBE antes de qualquer
+   download — baixar primeiro ressuscitava o que foi limpo offline. */
+let syncTimer = null, syncing = false, syncAgain = false, syncGen = 0;
+function scheduleSync(){
+  pendingSync = true; syncGen++; persistLocal();
+  clearTimeout(syncTimer); syncTimer = setTimeout(()=>{ syncData(); }, 1200);
+}
 async function syncData(){
-  if (!tokenValid()) { trySilentRenew(); return; }
-  if (!folderId || syncing) return;
+  if (!dataUid || !user || user.uid !== dataUid) return false;
+  if (!tokenValid() || tokenOwnerUid !== dataUid) { trySilentRenew(); return false; }
+  if (syncing) { syncAgain = true; return false; }
+  if (!folderId){ try { await findDriveFiles(); } catch(e){ return false; } }
+  if (!dataUid || !user || user.uid !== dataUid) return false;
+  const uid = dataUid, gen = syncGen;
   syncing = true;
+  let ok = false;
   try {
-    const payload = JSON.stringify({ version:1, settings, history: historyList.slice(0,200) });
+    const payload = JSON.stringify({ version:1, settings,
+      history: historyList.slice(0,200), historyClearedAt });
     const f = await uploadToDrive(DATA_NAME, new Blob([payload],{type:"application/json"}), dataId);
-    dataId = f.id; dataModified = f.modifiedTime;
-  } catch(e){ /* fica guardado no aparelho; tenta na próxima */ }
+    if (dataUid === uid){
+      dataId = f.id; dataModified = f.modifiedTime;
+      if (syncGen === gen) pendingSync = false; /* mudou durante o envio: continua pendente */
+      persistLocal();
+    }
+    ok = true;
+  } catch(e){ ok = false; /* pendência fica guardada; tenta na próxima */ }
   syncing = false;
+  if (dataUid === uid && pendingSync && (syncAgain || ok)) scheduleSync();
+  syncAgain = false;
+  return ok;
 }
 async function pullData(){
-  if (!dataId) return;
+  if (!dataId || !dataUid || !user || user.uid !== dataUid) return false;
+  if (pendingSync) return false; /* pendência sobe antes de baixar */
+  const uid = dataUid;
   try {
     const r = await drive(`https://www.googleapis.com/drive/v3/files/${dataId}?alt=media&supportsAllDrives=true`);
     const remote = await r.json();
+    if (dataUid !== uid || pendingSync) return false; /* trocou de conta ou mudou no caminho */
+    let localExtra = false;
+    const remoteCleared = remote.historyClearedAt || 0;
+    if (remoteCleared > historyClearedAt){
+      historyClearedAt = remoteCleared;
+      historyList = historyList.filter(h=>(h.ts||0) > historyClearedAt);
+    } else if (historyClearedAt > remoteCleared) localExtra = true;
     if (remote.settings && (remote.settings.updatedAt||0) > (settings.updatedAt||0)){
-      settings = {...settings, ...remote.settings}; applySettings(); }
+      settings = {...settings, ...remote.settings}; applySettings();
+    } else if ((settings.updatedAt||0) > ((remote.settings||{}).updatedAt||0)) localExtra = true;
     if (Array.isArray(remote.history)){
+      const remoteKeys = new Set(remote.history.map(h=>h.ref+"|"+h.ts));
+      if (historyList.some(h=>!remoteKeys.has(h.ref+"|"+h.ts))) localExtra = true;
       const seen = new Set(historyList.map(h=>h.ref+"|"+h.ts));
-      for (const h of remote.history) if (!seen.has(h.ref+"|"+h.ts)) historyList.push(h);
-      historyList.sort((a,b)=>b.ts-a.ts); historyList = historyList.slice(0,200); }
+      for (const h of remote.history)
+        if (!seen.has(h.ref+"|"+h.ts) && (h.ts||0) > historyClearedAt) historyList.push(h);
+      historyList.sort((a,b)=>b.ts-a.ts); historyList = historyList.slice(0,200);
+    } else if (historyList.length) localExtra = true;
     persistLocal();
-  } catch(e){}
+    if (localExtra) scheduleSync(); /* sobe o que só existia neste aparelho */
+    return true;
+  } catch(e){ return false; }
+}
+/* Sincroniza na ordem segura: acha a pasta da própria conta, envia a
+   pendência (se houver) e só depois baixa. Se o envio falhar, não baixa. */
+async function syncWithCloud(){
+  if (!dataUid || !user || user.uid !== dataUid) return false;
+  if (!tokenValid() || tokenOwnerUid !== dataUid) return false;
+  if (!folderId) await findDriveFiles();
+  while (syncing) await new Promise(r=>setTimeout(r,200));
+  if (pendingSync && !(await syncData())) return false;
+  if (!dataId){
+    if (historyList.length || settings.updatedAt || historyClearedAt) scheduleSync();
+    return true;
+  }
+  return pullData();
 }
 function touchSettings(){ settings.updatedAt = Date.now(); applySettings(); scheduleSync(); }
 function addHistory(ref, book, chapter, verse, verseEnd){
@@ -1120,7 +1241,7 @@ function renderHistory(){
     requestAnimationFrame(()=>{ const t=document.querySelector(".verse.hl");
       if(t) t.scrollIntoView({block:"center",behavior:"smooth"}); });
   });
-  $("#btn-clear-history").onclick = ()=>{ historyList=[]; scheduleSync(); renderHistory(); toast("Histórico limpo."); };
+  $("#btn-clear-history").onclick = ()=>{ historyList=[]; historyClearedAt=Date.now(); scheduleSync(); renderHistory(); toast("Histórico limpo."); };
 }
 
 function renderSettings(){
@@ -1164,8 +1285,9 @@ function renderSettings(){
   $("#btn-logout").onclick = async ()=>{
     silentLoggedOut=true; clearTimeout(silentRenewTimer); silentRenewTimer=null;
     await auth.signOut().catch(()=>{});
-    user=null; accessToken=null; tokenExp=0;
-    ["biblia-token","biblia-token-exp"].forEach(k=>localStorage.removeItem(k));
+    user=null; accessToken=null; tokenExp=0; tokenOwnerUid=null;
+    ["biblia-token","biblia-token-exp","biblia-token-uid"].forEach(k=>localStorage.removeItem(k));
+    ensureAccountData(null); /* dados da conta saem da memória; ficam guardados nela */
     showReconnect(!!bible);
     if (!bible) showLogin(); else { setTab("buscar"); toast("Você saiu da conta. A Bíblia continua neste aparelho."); }
   };
@@ -1218,13 +1340,13 @@ window.addEventListener("online", async ()=>{
   if (!tokenValid()) await trySilentRenew();
   if (!bible) return;
   if (tokenValid()){
-    try { await findDriveFiles(); await pullData(); scheduleSync(); showReconnect(false); }
+    try { await syncWithCloud(); showReconnect(false); }
     catch(e){ showReconnect(true); }
   } else showReconnect(true);
 });
 async function startApp(forcePrepare){
   if (tokenValid()){
-    try { await findDriveFiles(); await pullData(); } catch(e){ if (!bible) throw e; }
+    try { await syncWithCloud(); } catch(e){ if (!bible) throw e; }
   }
   if (!bible || forcePrepare){
     if (tokenValid()){ await prepareBible(); return; }
@@ -1239,6 +1361,7 @@ $("#epub-file").addEventListener("change", e=>{ const f=e.target.files[0]; if(f)
 
 auth.onAuthStateChanged(async u=>{
   user = u;
+  ensureAccountData(u);
   if (u) { silentLoggedOut=false; scheduleSilentRenew(); }
   if (u && tokenValid()){ try { await startApp(); } catch(e){ if (bible) enterApp(); else showLogin(e.message||String(e)); } }
   else if (bible) { enterApp(); if (u) trySilentRenew(); }
