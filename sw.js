@@ -1,10 +1,10 @@
-/* Bíblia Rápida — casca do aplicativo guardada no aparelho (offline de verdade).
+/* Bíblia Rápida Genuss — casca do aplicativo guardada no aparelho (offline de verdade).
    O texto da Bíblia já fica no IndexedDB; aqui guardamos a página e os
    scripts para o aplicativo abrir mesmo sem internet.
    Atualização: navegação é network-first (versão nova entra assim que há
    internet) com fallback para a cópia guardada; caches antigos são limpos. */
 "use strict";
-const VERSION = "biblia-rapida-v8";
+const VERSION = "biblia-rapida-v9";
 const SHELL = ["./", "./index.html", "./icon.svg", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
